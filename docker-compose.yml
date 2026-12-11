@@ -1,0 +1,19 @@
+# Sobe o painel e o gerador de DANFSe.
+# A calculadora do regime regular (Java) roda fora do Docker, na sua máquina, na porta 8080
+# (veja o README). O painel a acessa por host.docker.internal.
+services:
+  painel:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      CALC_URL: http://host.docker.internal:8080
+      DANFSE_URL: http://danfse:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - danfse
+
+  danfse:
+    # O código do gerador vem do GitHub: rode "npm run instalar" uma vez antes.
+    build: ./servicos/calculadora-rtc-gerador-danfse

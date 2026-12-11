@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Fiscal · SantzzDev</title>
+  <meta name="description" content="Simule CBS e IBS da reforma tributária e gere o DANFSe em PDF a partir do XML da NFS-e." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <div>
+        <h1>Painel Fiscal</h1>
+        <p class="sub">Simule CBS e IBS e gere o DANFSe em PDF.</p>
+      </div>
+      <div class="top-right">
+        <div class="pills" role="status" aria-label="Situação dos serviços">
+          <span class="pill" id="pillCalc" data-on="unknown" data-nome="Calculadora"><i></i><span>Calculadora</span></span>
+          <span class="pill" id="pillDanfse" data-on="unknown" data-nome="Gerador de PDF"><i></i><span>Gerador de PDF</span></span>
+        </div>
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="Alternar tema">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs" role="tablist" aria-label="Ferramentas">
+      <button class="tab" role="tab" id="tab-sim" aria-controls="panel-sim" aria-selected="true" type="button">Simulador CBS/IBS</button>
+      <button class="tab" role="tab" id="tab-danfse" aria-controls="panel-danfse" aria-selected="false" tabindex="-1" type="button">XML da NFS-e para PDF</button>
+    </div>
+
+    <details class="help card" id="help">
+      <summary>Como usar este painel</summary>
+      <ol>
+        <li>Preencha a <strong>data</strong>, o <strong>estado</strong> e o <strong>município</strong> da operação.</li>
+        <li>Adicione os <strong>itens</strong>: o código do produto ou serviço, o valor e como ele é tributado.</li>
+        <li>Clique em <strong>Calcular</strong> e veja CBS, IBS e o total de cada item.</li>
+      </ol>
+      <p class="small">Quer só ver funcionando? Use o botão <strong>Preencher exemplo</strong> no simulador.</p>
+      <dl class="gloss">
+        <dt>Fato gerador</dt><dd>O momento em que a operação acontece: a venda do produto ou a prestação do serviço. A data define quais regras e alíquotas valem.</dd>
+        <dt>NCM</dt><dd>Código de 8 números que classifica um produto. Costuma estar no cadastro do produto e na nota fiscal.</dd>
+        <dt>NBS</dt><dd>Código de 9 números que classifica um serviço.</dd>
+        <dt>CST (situação tributária)</dt><dd>Diz como o item é tributado, por exemplo de forma integral ou com redução. As opções vêm da lista oficial.</dd>
+        <dt>Classificação (cClassTrib)</dt><dd>Detalha o CST e define regras como a redução de alíquota. Cada NCM ou NBS só combina com algumas classificações.</dd>
+        <dt>CBS e IBS</dt><dd>Os novos tributos sobre o consumo da reforma tributária. A CBS é federal; o IBS é de estados e municípios.</dd>
+        <dt>Alíquota nominal</dt><dd>O percentual do tributo antes das reduções.</dd>
+        <dt>DANFSe</dt><dd>O documento em PDF que representa a nota fiscal de serviço eletrônica (NFS-e).</dd>
+      </dl>
+    </details>
+
+    <div class="notice" role="note">
+      Resultados de simulação com as calculadoras oficiais da Receita Federal. Confirme os valores com seu contador antes de emitir notas ou pagar tributos.
+    </div>
+
+    <div id="svcWarn" class="svc-warn" role="alert" hidden>
+      <div>
+        <strong>A calculadora oficial não respondeu.</strong>
+        <span id="svcMsg"></span>
+        <span class="small">Ligue tudo de novo com o <code>iniciar.bat</code> (ou <code>npm run iniciar</code>). Quando ela voltar, o painel se atualiza sozinho.</span>
+      </div>
+      <button type="button" id="svcRetry" class="ghost">Tentar de novo</button>
+    </div>
+
+    <!-- Simulador -->
+    <section id="panel-sim" role="tabpanel" aria-labelledby="tab-sim">
+      <form id="simForm" class="card" novalidate>
+        <h2>Operação</h2>
+        <div class="grid3">
+          <label class="field">Data do fato gerador
+            <input type="date" id="fgData" required />
+            <span class="hint">Data da venda ou da prestação do serviço.</span>
+          </label>
+          <label class="field">Estado
+            <select id="ufSel" required><option value="">Carregando…</option></select>
+          </label>
+          <label class="field">Município
+            <select id="munSel" required disabled><option value="">Escolha o estado</option></select>
+          </label>
+        </div>
+
+        <fieldset id="ratesBox" class="rates" hidden>
+          <legend>Alíquotas nominais (%)</legend>
+          <p class="small">A partir de 2027 elas são obrigatórias. Os valores abaixo vêm do exemplo oficial e servem só para testar: informe as alíquotas vigentes.</p>
+          <div class="grid3">
+            <label class="field">CBS <input type="text" inputmode="decimal" id="rCbs" value="8,8" /></label>
+            <label class="field">IBS estadual <input type="text" inputmode="decimal" id="rUf" value="0,05" /></label>
+            <label class="field">IBS municipal <input type="text" inputmode="decimal" id="rMun" value="0,05" /></label>
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <h2>Itens</h2>
+          <div class="row-btns">
+            <button type="button" id="fillExample" class="ghost">Preencher exemplo</button>
+            <button type="button" id="addItem" class="ghost">Adicionar item</button>
+          </div>
+        </div>
+        <div id="items"></div>
+
+        <div class="actions">
+          <button type="submit" id="calcBtn">Calcular</button>
+          <span id="simStatus" class="status" role="status"></span>
+        </div>
+      </form>
+
+      <div id="result" class="card" hidden aria-live="polite"></div>
+    </section>
+
+    <!-- DANFSe -->
+    <section id="panel-danfse" role="tabpanel" aria-labelledby="tab-danfse" hidden>
+      <div class="card">
+        <h2>Gerar DANFSe</h2>
+        <p class="small">Envie o XML completo da NFS-e nacional (elemento raiz <code>NFSe</code>). O arquivo é usado só para gerar o PDF e não fica guardado.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="xmlFile" accept=".xml,application/xml,text/xml" />
+          <strong id="dropTitle">Escolha ou arraste o arquivo XML</strong>
+          <span class="small" id="dropHint">Até 5 MB</span>
+        </label>
+        <p class="svc-note" id="pdfOffline" hidden>O gerador de PDF está desligado. Para usar, ligue-o pelo <code>iniciar.bat</code> (ele precisa do Go ou do Docker instalado).</p>
+        <div class="actions">
+          <button type="button" id="pdfBtn" disabled>Gerar PDF</button>
+          <span id="pdfStatus" class="status" role="status"></span>
+        </div>
+        <div id="pdfOut" hidden>
+          <a id="pdfLink" class="btn-link" download="danfse.pdf">Baixar PDF</a>
+          <iframe id="pdfFrame" title="Prévia do DANFSe"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    Feito por SantzzDev com base nas calculadoras de código aberto da Receita Federal (licença MIT). Projeto independente, sem vínculo oficial.
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

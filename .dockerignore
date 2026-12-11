@@ -1,0 +1,4 @@
+servicos/
+node_modules/
+.git/
+test/

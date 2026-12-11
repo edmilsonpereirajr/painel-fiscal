@@ -1,0 +1,16 @@
+{
+  "name": "painel-fiscal",
+  "version": "1.0.0",
+  "description": "Painel para simular CBS/IBS e gerar DANFSe em PDF, em cima das calculadoras oficiais da Receita Federal.",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "iniciar": "node scripts/cli.js start",
+    "instalar": "node scripts/cli.js setup",
+    "status": "node scripts/cli.js status",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}
